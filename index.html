@@ -438,6 +438,11 @@ body:has(#backfab:not([hidden])) .mapv.mfull .mbar{padding-left:58px}
 .foco button{border:1px solid #3a3848;background:#1d1c26;color:#f2f1f7;border-radius:8px;min-width:28px;height:28px;padding:0 6px;font:700 12px Nunito,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .foco .fpre.on{background:#f2f1f7;color:#1d1c26}
 .foco .fgo{background:#e8492f;border-color:#e8492f;color:#fff;min-width:40px}
+.foco .ftog{position:absolute;top:0;right:-4px;min-width:24px;width:24px;height:24px;padding:0;border-radius:50%;font-size:12px;opacity:.8}
+.foco.shut{width:auto;margin-top:0}.foco.shut>*:not(.ftog){display:none}
+.foco.shut .ftog{position:static;width:auto;min-width:44px;height:44px;padding:0 12px;border-radius:22px;font-size:20px;opacity:1;display:flex;align-items:center;gap:6px}
+.foco.shut .ftog b{font:800 15px Nunito,system-ui,sans-serif}.foco.shut.ring .ftog{animation:fring 1s ease-in-out infinite;background:#e8492f;border-color:#e8492f}
+@media (min-width:700px){.dayv .foco.shut{top:6px}.dayv .dtop:has(.foco.shut){padding-right:110px;min-height:0}}
 .subs{margin-top:14px;padding-top:10px;border-top:1.5px dashed rgba(43,33,24,.3);display:flex;flex-direction:column;gap:6px}
 .subh{font:800 13px Nunito,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(43,33,24,.65)}
 .subrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:10px;padding:9px 10px;background:rgba(255,255,255,.45);color:#2b2118;font:700 16px Nunito,system-ui,sans-serif;cursor:pointer}
@@ -2103,6 +2108,7 @@ function focDraw(){
   w.querySelector('.ftime').textContent=mmss(t);
   w.querySelector('.fmode').textContent=FOC.mode==='pausa'?'Pausa':'Foco';
   w.classList.toggle('ring',!!ringNext);
+  const tg=w.querySelector('.ftog');if(tg){const sh=w.classList.contains('shut');tg.innerHTML=sh?'⏱'+(FOC.endAt||ringNext?'<b>'+mmss(t)+'</b>':''):'✕';tg.setAttribute('aria-label',sh?'Mostrar o relógio de foco':'Esconder o relógio');tg.title=tg.getAttribute('aria-label')}
   const g=w.querySelector('.fgo');g.textContent=ringNext?'🔕':FOC.endAt?'❚❚':'▶';g.setAttribute('aria-label',ringNext?'Parar o aviso':FOC.endAt?'Pausar':(FOC.mode==='pausa'?'Começar pausa':'Começar foco'));g.title=g.getAttribute('aria-label');
   w.querySelectorAll('.fpre').forEach(b=>b.classList.toggle('on',FOC.mode==='foco'&&+b.dataset.m*60===FOC.total));
 }
@@ -2110,8 +2116,9 @@ setInterval(()=>{if(ringNext&&Date.now()>=ringNext){focBeep();ringN++;if(ringN>=
   if(FOC.endAt&&focLeft()<=0){const was=FOC.mode;FOC.endAt=null;FOC.left=0;focSave();focBeep();ringN=1;ringNext=Date.now()+RING_GAP;
     $('#status').textContent=was==='pausa'?'Fim da pausa! Bora voltar ao foco.':'Tempo de foco terminado! 🎉 Que tal uma pausa de 5 min?';$('#status').textContent+=' (Toque em 🔕 para parar o aviso.)';focDraw();return}
   if(FOC.endAt)focDraw()},250);
+let focOpen=localStorage_get('postits-foco-open')==='1';
 function focoView(){
-  const w=document.createElement('div');w.className='foco';
+  const w=document.createElement('div');w.className='foco'+(focOpen?'':' shut');
   let ticks='',nums='';
   for(let m=0;m<60;m++){const a=-m*6*Math.PI/180,big=m%5===0,r1=big?84:87,r2=92;
     ticks+=`<line x1="${(100+r1*Math.sin(a)).toFixed(2)}" y1="${(100-r1*Math.cos(a)).toFixed(2)}" x2="${(100+r2*Math.sin(a)).toFixed(2)}" y2="${(100-r2*Math.cos(a)).toFixed(2)}" stroke="${big?'#e9e7f2':'#77748a'}" stroke-width="${big?2:1}" stroke-linecap="round"/>`;
@@ -2123,6 +2130,8 @@ function focoView(){
   w.querySelectorAll('.fpre').forEach(b=>b.onclick=()=>focSet(+b.dataset.m*60,'foco'));
   w.querySelector('.fgo').onclick=()=>{if(ringNext){ringStop();focDraw();$('#status').textContent='Aviso desligado.';return}FOC.endAt?focPause():focStart()};
   w.querySelector('.fbrk').onclick=()=>{focSet(300,'pausa');focStart()};
+  const tg=document.createElement('button');tg.className='ftog';w.append(tg);
+  tg.onclick=()=>{focOpen=!focOpen;localStorage_set('postits-foco-open',focOpen?'1':'0');w.classList.toggle('shut',!focOpen);focDraw()};
   w.querySelector('.frst').onclick=()=>{ringStop();FOC.endAt=null;FOC.left=FOC.total;focSave();focDraw()};
   setTimeout(focDraw,0);return w;
 }
