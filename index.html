@@ -1610,7 +1610,7 @@ function dayView(){
   const gr=hr>=5&&hr<12?['Bom dia','☀️']:hr>=12&&hr<18?['Boa tarde','🌤️']:['Boa noite','🌙'];
   h.innerHTML='<div class="dnum"></div><div class="dtx"><span class="dwd"></span><span class="dmo"></span><span class="dgr"></span></div>';
   h.querySelector('.dnum').textContent=now.getDate();h.querySelector('.dwd').textContent=wd;h.querySelector('.dmo').textContent=mo.charAt(0).toUpperCase()+mo.slice(1);h.querySelector('.dgr').textContent=gr[1]+' '+gr[0];
-  h.setAttribute('aria-label',now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));const top=document.createElement('div');top.className='dtop';top.append(h,focoView());w.append(top);w.append(asView());
+  h.setAttribute('aria-label',now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));const top=document.createElement('div');top.className='dtop';top.append(h,focoView());w.append(top);if(asSample)w.append(asView());
   const L=myDay();
   const DN=dayNotes();
   const nrow=({n,t})=>{const row=document.createElement('div');row.className='irow nrow'+(n.done?' done':'');

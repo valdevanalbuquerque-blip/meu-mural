@@ -18,6 +18,9 @@ i = src.index('</head>')  # o primeiro </head> é o da página
 src = src[:i] + head + src[i:]
 src = src.replace('<title>Quadro de post-its</title>', '<title>Meu mural</title>', 1)
 assert src.rstrip().count('\nboot();') == 1, 'boot() não encontrado'
+# sem o Claude não há assistente: não mostra o quadro
+assert src.count('w.append(asView());') == 1, 'asView não encontrado'
+src = src.replace('w.append(asView());', 'if(asSample)w.append(asView());', 1)
 src = src.replace('\nboot();', '\nmmAuth(boot);', 1)
 pathlib.Path(__file__).resolve().parent.parent.joinpath('index.html').write_text(src, encoding='utf-8')
 print('ok')
