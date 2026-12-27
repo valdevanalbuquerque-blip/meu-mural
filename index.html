@@ -438,11 +438,10 @@ body:has(#backfab:not([hidden])) .mapv.mfull .mbar{padding-left:58px}
 .foco button{border:1px solid #3a3848;background:#1d1c26;color:#f2f1f7;border-radius:8px;min-width:28px;height:28px;padding:0 6px;font:700 12px Nunito,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .foco .fpre.on{background:#f2f1f7;color:#1d1c26}
 .foco .fgo{background:#e8492f;border-color:#e8492f;color:#fff;min-width:40px}
-.foco .ftog{position:absolute;top:0;right:-4px;min-width:24px;width:24px;height:24px;padding:0;border-radius:50%;font-size:12px;opacity:.8}
-.foco.shut{width:auto;margin-top:0}.foco.shut>*:not(.ftog){display:none}
-.foco.shut .ftog{position:static;width:auto;min-width:44px;height:44px;padding:0 12px;border-radius:22px;font-size:20px;opacity:1;display:flex;align-items:center;gap:6px}
-.foco.shut .ftog b{font:800 15px Nunito,system-ui,sans-serif}.foco.shut.ring .ftog{animation:fring 1s ease-in-out infinite;background:#e8492f;border-color:#e8492f}
-@media (min-width:700px){.dayv .foco.shut{top:6px}.dayv .dtop:has(.foco.shut){padding-right:110px;min-height:0}}
+.foco.shut{display:none}
+@media (min-width:700px){.dayv .dtop:has(.foco.shut){padding-right:0;min-height:0}}
+.dayfoc{width:auto;min-width:32px;gap:5px;grid-auto-flow:column}.dayfoc.run{padding:0 10px;border-radius:16px}.dayfoc b{font:800 13px Nunito,system-ui,sans-serif}
+.dayfoc.on{background:rgba(0,0,0,.18);opacity:1}.dayfoc.ring{animation:fring 1s ease-in-out infinite;background:#e8492f;color:#fff;border-color:#e8492f}
 .subs{margin-top:14px;padding-top:10px;border-top:1.5px dashed rgba(43,33,24,.3);display:flex;flex-direction:column;gap:6px}
 .subh{font:800 13px Nunito,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:rgba(43,33,24,.65)}
 .subrow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;border-radius:10px;padding:9px 10px;background:rgba(255,255,255,.45);color:#2b2118;font:700 16px Nunito,system-ui,sans-serif;cursor:pointer}
@@ -799,7 +798,7 @@ function renderBar(){
   mbt.onclick=e=>{e.stopPropagation();document.body.classList.add('drawer');const s=$('.tab[aria-selected=true]')||$('.tab');s&&s.focus()};bar.append(mbt);
   const l=document.createElement('span');l.className='lbl';
   if(query)l.textContent='Resultados para “'+query+'”';else tabLabel(l,t);bar.append(l,Object.assign(document.createElement('span'),{className:'sp'}));
-  if(!query&&(t||cur===ALL||cur===IMP||cur===DAY||cur===DONE||cur===TR||cur===MAPS))l.after(palBtn());
+  if(!query&&(t||cur===ALL||cur===IMP||cur===DAY||cur===DONE||cur===TR||cur===MAPS)){const pb=palBtn();l.after(pb);if(cur===DAY)pb.after(focBtn())}
   if(cur===MAPS&&!query){l.textContent='Mapas mentais';return}
   if(cur===ALL&&!query){l.textContent='Todas as notas';return}
   if(cur===IMP&&!query){l.textContent='Importantes';return}
@@ -2103,12 +2102,12 @@ function focWedge(min){const R=60;if(min<=0)return '';if(min>=59.999)return `M10
 function focDraw(){
   const w=document.querySelector('.foco');const t=focLeft();
   const n=document.querySelector('.focn');if(n)n.textContent=FOC.endAt?mmss(t):'';
+  const fb=document.querySelector('.dayfoc');if(fb){const run=!!(FOC.endAt||ringNext)&&!focOpen;fb.innerHTML=FOCI+(run?'<b>'+mmss(t)+'</b>':'');fb.classList.toggle('run',run);fb.classList.toggle('on',focOpen);fb.classList.toggle('ring',!!ringNext&&!focOpen);fb.setAttribute('aria-pressed',focOpen?'true':'false')}
   if(!w)return;
   w.querySelector('.fwedge').setAttribute('d',focWedge(t/60));
   w.querySelector('.ftime').textContent=mmss(t);
   w.querySelector('.fmode').textContent=FOC.mode==='pausa'?'Pausa':'Foco';
   w.classList.toggle('ring',!!ringNext);
-  const tg=w.querySelector('.ftog');if(tg){const sh=w.classList.contains('shut');tg.innerHTML=sh?'⏱'+(FOC.endAt||ringNext?'<b>'+mmss(t)+'</b>':''):'✕';tg.setAttribute('aria-label',sh?'Mostrar o relógio de foco':'Esconder o relógio');tg.title=tg.getAttribute('aria-label')}
   const g=w.querySelector('.fgo');g.textContent=ringNext?'🔕':FOC.endAt?'❚❚':'▶';g.setAttribute('aria-label',ringNext?'Parar o aviso':FOC.endAt?'Pausar':(FOC.mode==='pausa'?'Começar pausa':'Começar foco'));g.title=g.getAttribute('aria-label');
   w.querySelectorAll('.fpre').forEach(b=>b.classList.toggle('on',FOC.mode==='foco'&&+b.dataset.m*60===FOC.total));
 }
@@ -2117,6 +2116,9 @@ setInterval(()=>{if(ringNext&&Date.now()>=ringNext){focBeep();ringN++;if(ringN>=
     $('#status').textContent=was==='pausa'?'Fim da pausa! Bora voltar ao foco.':'Tempo de foco terminado! 🎉 Que tal uma pausa de 5 min?';$('#status').textContent+=' (Toque em 🔕 para parar o aviso.)';focDraw();return}
   if(FOC.endAt)focDraw()},250);
 let focOpen=localStorage_get('postits-foco-open')==='1';
+const FOCI='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5M12 2.5V5"/></svg>';
+function focBtn(){const b=document.createElement('button');b.className='newday daypal dayfoc';b.setAttribute('aria-label','Relógio de foco');b.title='Relógio de foco';b.innerHTML=FOCI;
+  b.onclick=e=>{e.stopPropagation();focOpen=!focOpen;localStorage_set('postits-foco-open',focOpen?'1':'0');document.querySelector('.foco')?.classList.toggle('shut',!focOpen);focDraw()};setTimeout(focDraw,0);return b}
 function focoView(){
   const w=document.createElement('div');w.className='foco'+(focOpen?'':' shut');
   let ticks='',nums='';
@@ -2130,8 +2132,6 @@ function focoView(){
   w.querySelectorAll('.fpre').forEach(b=>b.onclick=()=>focSet(+b.dataset.m*60,'foco'));
   w.querySelector('.fgo').onclick=()=>{if(ringNext){ringStop();focDraw();$('#status').textContent='Aviso desligado.';return}FOC.endAt?focPause():focStart()};
   w.querySelector('.fbrk').onclick=()=>{focSet(300,'pausa');focStart()};
-  const tg=document.createElement('button');tg.className='ftog';w.append(tg);
-  tg.onclick=()=>{focOpen=!focOpen;localStorage_set('postits-foco-open',focOpen?'1':'0');w.classList.toggle('shut',!focOpen);focDraw()};
   w.querySelector('.frst').onclick=()=>{ringStop();FOC.endAt=null;FOC.left=FOC.total;focSave();focDraw()};
   setTimeout(focDraw,0);return w;
 }
