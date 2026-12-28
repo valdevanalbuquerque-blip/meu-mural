@@ -1278,7 +1278,7 @@ function menu(el,n){
   closeMenu();const m=document.createElement('div');m.className='menu';
   const mi=(txt,fn,red)=>{const b=document.createElement('button');b.className='mi'+(red?' red':'');b.textContent=txt;b.onclick=()=>{closeMenu();fn()};m.append(b)};
   mi('🎨 Cor e papel de parede',()=>themeDlg(n));
-  mi(inDay(n.day)?'☀️ Tirar do Meu Dia':'☀️ Adicionar ao Meu Dia',()=>{if(inDay(n.day))delete n.day;else n.day=today();put('notes',n,0);render();$('#status').textContent=n.day?'Post-it adicionado ao Meu Dia de hoje.':'Post-it tirado do Meu Dia.'});
+  mi(inDay(n.day)?'☀️ Tirar do Meu Dia':'☀️ Adicionar ao Meu Dia',()=>{if(inDay(n.day)){delete n.day;delete n.dayAt}else{n.day=today();n.dayAt=Date.now()}put('notes',n,0);render();$('#status').textContent=n.day?'Post-it adicionado ao Meu Dia de hoje.':'Post-it tirado do Meu Dia.'});
   mi(n.kind==='list'?'Virar texto':'Virar lista',()=>{
     if(n.kind==='list'){n.text=n.items.map(i=>(i.done?'[x] ':'')+i.t).join('\n');n.kind='text'}
     else{n.items=plainTx(n.text).split('\n').filter(s=>s.trim()).map(s=>({t:s.replace(/^\[x\] /,''),done:s.startsWith('[x] ')}));n.kind='list'}
@@ -1616,14 +1616,14 @@ function dayView(){
   h.querySelector('.dnum').textContent=now.getDate();h.querySelector('.dwd').textContent=wd;h.querySelector('.dmo').textContent=mo.charAt(0).toUpperCase()+mo.slice(1);h.querySelector('.dgr').textContent=gr[1]+' '+gr[0];
   h.setAttribute('aria-label',now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));const top=document.createElement('div');top.className='dtop';top.append(h,focoView());w.append(top);if(asSample)w.append(asView());
   const L=myDay();
-  const DN=dayNotes();
+  const DN=dayNotes().sort((a,b)=>(a.n.dayAt||a.n.created||0)-(b.n.dayAt||b.n.created||0)); /* ordem em que entrou no Meu Dia */
   const nrow=({n,t})=>{const row=document.createElement('div');row.className='irow nrow'+(n.done?' done':'');
     const ic=document.createElement('span');ic.className='nic';ic.style.background=COLORS[n.color%COLORS.length];ic.textContent=n.kind==='list'?'☑':'📝';
     const tx=document.createElement('div');tx.className='itx';
     const a=document.createElement('button');a.className='iname nopen';a.textContent=n.title.trim()||(lk(n)?'🔒 Nota protegida':n.kind==='list'?'Lista':(plainTx(n.text).trim().split('\n')[0]||'Nota')).slice(0,60);a.onclick=()=>openEditor(n);
     const f=document.createElement('button');f.className='ifrom';f.textContent='Post-it · '+t.name+(n.date?' · '+fmt(n.date):'');f.onclick=()=>openEditor(n);
     tx.append(a,f);
-    const sb=document.createElement('button');sb.className='iact isun';sb.setAttribute('aria-label','Tirar do Meu Dia');sb.title='Tirar do Meu Dia';sb.innerHTML=SUN;sb.onclick=()=>{delete n.day;put('notes',n,0);render()};
+    const sb=document.createElement('button');sb.className='iact isun';sb.setAttribute('aria-label','Tirar do Meu Dia');sb.title='Tirar do Meu Dia';sb.innerHTML=SUN;sb.onclick=()=>{delete n.day;delete n.dayAt;put('notes',n,0);render()};
     row.append(ic,tx,sb);return row};
   DN.filter(x=>!x.n.done).forEach(x=>w.append(nrow(x)));
   if(!L.some(x=>!x.it.done)&&!DN.some(x=>!x.n.done)){const e=document.createElement('p');e.className='dayempty';e.textContent='Nada para hoje ainda. Escreva abaixo para adicionar.';w.append(e)}
