@@ -1405,6 +1405,7 @@ function compact(list,moving){
   ord.forEach((n,i)=>{const q=slot(i);if(Math.round(n.x)!==q.x||Math.round(n.y)!==q.y){n.x=q.x;n.y=q.y;changed.push(n)}});
   return changed;
 }
+function tabTag(el,n){if(!(query||cur===ALL))return;const tb=S.tabs.find(x=>x.id===n.tab);if(tb){const ct=document.createElement('div');ct.className='ctab';ct.textContent=tb.name;ct.title='Aba: '+tb.name;el.append(ct)}}
 function cardEl(n,flow){
   const el=document.createElement('article');el.className='card';el.dataset.id=n.id;el.tabIndex=0;el.setAttribute('role','button');
   paint(el,n);el.style.setProperty('--pin',PINS[n.color%PINS.length]);
@@ -1414,7 +1415,7 @@ function cardEl(n,flow){
   const title=n.title.trim();
   if(title){const t=document.createElement('div');t.className='ct';t.textContent=title;el.append(t)}
   if(lk(n)){const cp=document.createElement('div');cp.className='cp lockcp';cp.textContent='🔒 Nota protegida';el.append(cp);el.classList.add('locked');el.setAttribute('aria-label',(title||'Nota protegida')+' — protegida com senha, abrir');
-    el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEditor(n)}};cardPress(el,n,flow);return el}
+    el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEditor(n)}};tabTag(el,n);cardPress(el,n,flow);return el}
   const fz=(n.files||[]).filter(f=>okId(f.id)),fimg=fz.find(isImg);
   if(fimg){const ci=document.createElement('div');ci.className='cimg';const im=document.createElement('img');im.src=blobUrl(fimg.id);im.alt='';im.loading='lazy';im.draggable=false;im.onerror=()=>ci.remove();ci.append(im);el.append(ci)}
   const cp=document.createElement('div');cp.className='cp';
@@ -1427,7 +1428,7 @@ function cardEl(n,flow){
   if(fz.length)cc.textContent=(cc.textContent?cc.textContent+' · ':'')+fz.length+(fz.length>1?' anexos':' anexo');
   {const kc=kids(n).length;if(kc)cc.textContent=(cc.textContent?cc.textContent+' · ':'')+kc+(kc>1?' subnotas':' subnota')}
   if(cc.textContent)el.append(cc);
-  if(query||cur===ALL){const tb=S.tabs.find(x=>x.id===n.tab);if(tb){const ct=document.createElement('div');ct.className='ctab';ct.textContent=tb.name;ct.title='Aba: '+tb.name;el.append(ct)}}
+  tabTag(el,n);
   el.setAttribute('aria-label',(title||cp.textContent.slice(0,40))+' — abrir');
   el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openEditor(n)}};
   cardPress(el,n,flow);
