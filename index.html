@@ -865,10 +865,11 @@ const lk=n=>lockOn(n)&&!lockOpen();
 const lockTouch=()=>{if(lockOpen())LOCK.until=Date.now()+LOCK_MS};
 async function pwHash(salt,pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 function pwDlg(setNew,done){
+  if(!setNew&&metaOk&&!META.lock)setNew=true;
   const d=document.createElement('div');d.className='dlg';
   d.innerHTML='<div class="pwd"><h2></h2><p class="ph"></p><input type="password" class="p1" autocomplete="off"><input type="password" class="p2" autocomplete="off"><p class="msg" role="status"></p><div class="row"><button class="btn ghost">Cancelar</button><button class="btn">OK</button></div></div>';
   const h=d.querySelector('h2'),ph=d.querySelector('.ph'),p1=d.querySelector('.p1'),p2=d.querySelector('.p2'),msg=d.querySelector('.msg'),[no,ok]=d.querySelectorAll('.row button');
-  if(setNew){h.textContent='🔒 Criar senha';ph.textContent='Essa senha vai proteger todas as notas que você trancar. Guarde bem: sem ela, a nota não abre.';p1.placeholder='Nova senha';p2.placeholder='Repita a senha'}
+  if(setNew){h.textContent='🔒 Criar senha';ph.textContent=[...S.notes].some(x=>x.lock)?'Este aparelho ainda não tem a sua senha. Crie a senha agora (pode ser a mesma de antes). Ela vai valer para todas as notas protegidas.':'Essa senha vai proteger todas as notas que você trancar. Guarde bem: sem ela, a nota não abre.';p1.placeholder='Nova senha';p2.placeholder='Repita a senha'}
   else{h.textContent='🔒 Nota protegida';ph.textContent='Digite a senha para abrir.';p1.placeholder='Senha';p2.remove()}
   no.onclick=()=>d.remove();
   const go=async()=>{const a=p1.value;
@@ -2285,7 +2286,7 @@ function share(n){
 
 /* ---------- cópia de segurança ---------- */
 function stamp(){const d=new Date(),p=x=>String(x).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
-function backupText(){return JSON.stringify({app:'mural-postits',versao:1,criado:new Date().toISOString(),tabs:S.tabs,notes:S.notes,maps:S.maps||[]},null,1)}
+function backupText(){return JSON.stringify({app:'mural-postits',versao:1,criado:new Date().toISOString(),tabs:S.tabs,notes:S.notes,maps:S.maps||[],config:{...(META.lock?{lock:META.lock}:{}),...(META.bgs?{bgs:META.bgs}:{}),...(META.daybg?{daybg:META.daybg}:{})}},null,1)}
 function backup(){
   const d=document.createElement('div');d.className='dlg';
   const last=META.at||localStorage_get('postits-lastbackup');
@@ -2304,6 +2305,7 @@ function backup(){
     const clean=x=>typeof x==='object'&&x&&typeof x.id==='string';
     o.tabs.filter(clean).forEach(t=>{const i=S.tabs.findIndex(x=>x.id===t.id);const v={id:t.id,name:String(t.name||'Aba'),color:+t.color||0,order:+t.order||Date.now()};i<0?S.tabs.push(v):S.tabs[i]=v;put('tabs',v,0)});
     o.notes.filter(clean).forEach(n=>{const i=S.notes.findIndex(x=>x.id===n.id);const v={...n,title:String(n.title||''),text:String(n.text||''),items:Array.isArray(n.items)?n.items.map(it=>({t:String(it.t||''),done:!!it.done,...(it.star?{star:true}:{}),...(typeof it.day==='string'?{day:it.day.slice(0,10)}:{})})):[],date:String(n.date||'')};i<0?S.notes.push(v):S.notes[i]=v;put('notes',v,0)});
+    if(o.config&&typeof o.config==='object'){const c=o.config;let ch=false;if(!META.lock&&c.lock&&typeof c.lock.s==='string'&&typeof c.lock.h==='string'){META.lock={s:c.lock.s,h:c.lock.h};ch=true}if(c.bgs&&typeof c.bgs==='object'){META.bgs=Object.assign({},c.bgs,META.bgs||{});ch=true}if(!META.daybg&&c.daybg){META.daybg=c.daybg;ch=true}if(ch){metaSave();paintDay()}}
     if(Array.isArray(o.maps)){S.maps=S.maps||[];o.maps.filter(x=>clean(x)&&Array.isArray(x.nodes)).forEach(mp=>{const i=S.maps.findIndex(x=>x.id===mp.id);const v={id:mp.id,title:String(mp.title||''),created:+mp.created||Date.now(),...(+mp.trash>0?{trash:+mp.trash}:{}),nodes:mp.nodes.filter(clean).map(n=>({id:n.id,parent:typeof n.parent==='string'?n.parent:null,x:+n.x||0,y:+n.y||0,t:String(n.t||''),c:+n.c||0,...(typeof n.img==='string'?{img:n.img}:{}),...(typeof n.e==='string'?{e:n.e.slice(0,64)}:{}),...(typeof n.d==='string'?{d:n.d}:{}),...(+n.f>0?{f:+n.f}:{}),...(n.it?{it:true}:{}),...(n.fold?{fold:true}:{}),...(+n.tc>0?{tc:+n.tc}:{}),...(okHex(n.fh)?{fh:n.fh}:{}),...(okHex(n.bh)?{bh:n.bh}:{}),...(okHex(n.th)?{th:n.th}:{}),...(okHex(n.dh)?{dh:n.dh}:{})}))};i<0?S.maps.push(v):S.maps[i]=v;put('maps',v,0)})}
     d.remove();render();$('#status').textContent='Cópia restaurada: '+o.tabs.length+' abas e '+o.notes.length+' post-its.';
   };

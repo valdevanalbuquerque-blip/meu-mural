@@ -9,7 +9,8 @@
   const path=p=>{const m=String(p).match(/^data\/users\/[^/]+\/lists\/(.+)$/);return m?'users/'+me.uid+'/'+m[1]:p};
   const clean=d=>JSON.parse(JSON.stringify(d));
   const DB={collection:p=>{const c=fdb.collection(path(p));return{
-    onSnapshot:(cb,er)=>c.onSnapshot(cb,er),
+    onSnapshot:(cb,er)=>{let got=false;return c.onSnapshot({includeMetadataChanges:true},sn=>{ /* não trata como vazio antes de ouvir o servidor; ignora avisos só de metadados */
+      if(sn.metadata.fromCache&&sn.empty&&navigator.onLine)return;if(got&&!sn.docChanges().length)return;got=true;cb(sn)},er)},
     doc:id=>({set:d=>c.doc(id).set(clean(d)),delete:()=>c.doc(id).delete()})}}};
   window.claude={use:async k=>k==='db'?DB:k==='user'?{id:async()=>me.uid}:null};
   let box=null;
