@@ -90,6 +90,13 @@ body.drawer .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4
 .card .cc{flex:none;font:800 12.5px/1.3 Nunito,sans-serif;color:rgba(43,33,24,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .cc.late{color:#a3210d}
 .dayidea svg{width:16px;height:16px}
+.habs{margin:6px 0 10px}.habh{font:800 13px Nunito,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.75;margin:0 0 6px}
+.habrow{display:flex;flex-wrap:wrap;gap:7px}
+.hab{display:inline-flex;align-items:center;gap:6px;border:2px solid rgba(43,33,24,.35);background:rgba(255,253,245,.85);color:#2b2118;border-radius:18px;padding:5px 12px;font:800 14px Nunito,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hab.on{background:#2e7d32;border-color:#2e7d32;color:#fff}.hab .hk{font-size:14px}.hab .hs{font-size:12.5px;opacity:.9}
+.hab.ed{border-style:dashed}.hab.hplus{padding:5px 11px;background:transparent}.hab.hplus.on{background:#2b2118;color:#fff;border-color:#2b2118}
+.habnew{border:1.5px dashed rgba(43,33,24,.45);background:transparent;color:inherit;border-radius:14px;padding:5px 12px;font:800 13px Nunito,system-ui,sans-serif;cursor:pointer;opacity:.75}
+.daycust .hab:not(.on),.daycust .habnew{background:rgba(0,0,0,.35);color:#fff;border-color:rgba(255,255,255,.7)}
 .istep{display:flex;align-items:center;gap:6px;margin-top:5px;max-width:100%}
 .istx{flex:0 1 auto;min-width:0;text-align:left;border:0;border-radius:9px;padding:4px 9px;background:#fff3b0;color:#2b2118;font:800 14px/1.3 Nunito,system-ui,sans-serif;cursor:pointer;overflow-wrap:anywhere}
 .istok{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #2e7d32;background:transparent;color:#2e7d32;font:900 14px Nunito,sans-serif;cursor:pointer;padding:0}
@@ -840,7 +847,8 @@ function renderBar(){
   drop('+ Novo','main','Criar post-it',[
     ['Nota','Texto livre',()=>addNote('text'),COLORS[0]],
     ['Lista','Itens para marcar',()=>addNote('list'),COLORS[3]],
-    ['Compromisso','Com data e hora',()=>addNote('text',true),COLORS[2]]]);
+    ['Compromisso','Com data e hora',()=>addNote('text',true),COLORS[2]],
+    ['🏠 Ficha de captação','Modelo pronto para preencher',()=>addNote('text',false,null,null,FICHA),COLORS[1]]]);
   drop('⋯','icon','Opções da aba',[
     ['Organizar','Alinha os post-its',()=>layout(cur)],
     ['Renomear aba','',()=>renameTab(document.querySelector('.tab[aria-selected=true]'),t)],
@@ -907,14 +915,15 @@ const ALL='__todas',allNotes=()=>{const ord=Object.fromEntries(tabsSorted().map(
 const FOCO='__foco',DONE='__concluidas',IMP='__importantes',starred=()=>{const o=[];tabsSorted().forEach(t=>allOf(t.id).filter(n=>n.kind==='list').sort(byPin).forEach(n=>n.items.forEach((it,i)=>{if(it.star)o.push({n,it,t})})));return o};
 const TR='__lixeira',trashed=()=>S.notes.filter(n=>n.trash&&!(n.parent&&(parentOf(n)||{}).trash)).sort((a,b)=>b.trash-a.trash);
 function slot(i){const w=$('#board').clientWidth||900,per=Math.max(1,Math.floor((w-16)/212));return{x:16+(i%per)*212,y:22+Math.floor(i/per)*212}}
-function addNote(kind,withDate,tabId,day){
+const FICHA={title:'Captação: ',text:'⟦t⟧Campo⟦|⟧Informação\n'+['Proprietário','Telefone','Endereço','Bairro','Tipo de imóvel','Quartos / vagas','Valor pedido','Documentação','Exclusividade','Situação','Visita marcada'].map(x=>x+'⟦|⟧').join('\n')+'⟦/t⟧\nObservações:\n'};
+function addNote(kind,withDate,tabId,day,tpl){
   const tb=tabId||cur;const list=notesOf(tb);let i=list.length;
   const taken=new Set(list.map(n=>Math.round(n.x)+','+Math.round(n.y)));
   for(let k=0;k<200;k++){const s=slot(k);if(!taken.has(s.x+','+s.y)){i=k;break}}
   const today=new Date();today.setDate(today.getDate()+1);today.setHours(9,0,0,0);
   const p=n=>String(n).padStart(2,'0');
   const n={id:uid(),tab:tb,kind,title:'',text:'',items:[],color:Math.floor(Math.random()*NCOL),rot:+(Math.random()*4-2).toFixed(1),created:Date.now(),
-    date:withDate?`${today.getFullYear()}-${p(today.getMonth()+1)}-${p(today.getDate())}T09:00`:'',...slot(i)};if(day)n.day=day;
+    date:withDate?`${today.getFullYear()}-${p(today.getMonth()+1)}-${p(today.getDate())}T09:00`:'',...slot(i)};if(day)n.day=day;if(tpl){n.title=tpl.title;n.text=tpl.text}
   S.notes.push(n);put('notes',n,0);render();openEditor(n,true);
 }
 
@@ -1681,6 +1690,25 @@ function ideaBtn(){const b=document.createElement('button');b.className='newday 
   b.onclick=e=>{e.stopPropagation();askText('💡 Caixa de Ideias','Tire da cabeça e volte ao que estava fazendo. Depois você organiza.','','Guardar',v=>{if(!v)return;const n=inboxNote();if(!n)return;n.items.unshift({t:v,done:false});listNorm(n.items);put('notes',n,0);render();toast('💡 Guardado na Caixa de Ideias',true)})};return b}
 const STEP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4c1.7 0 2.5 2 2.5 4.5S8.7 13 7 13s-2.5-2-2.5-4.5S5.3 4 7 4zM5 15.5h4v1.5a2 2 0 0 1-4 0zM17 8c1.7 0 2.5 2 2.5 4.5S18.7 17 17 17s-2.5-2-2.5-4.5S15.3 8 17 8zM15 19.5h4v.5a2 2 0 0 1-4 0z"/></svg>';
 function stepAsk(n,after){askText('👣 Primeiro passo','Qual é a menor ação para começar? Algo de 5 minutos.',n.step||'','Salvar',v=>{if(v)n.step=v;else delete n.step;put('notes',n,0);render();if(after)after()})}
+/* ---------- hábitos (ficam no META, junto com a cópia) ---------- */
+const habs=()=>Array.isArray(META.habits)?META.habits:[];
+function habStreak(hb){const d=new Date();let k=0;const key=x=>{const p=v=>String(v).padStart(2,'0');return x.getFullYear()+'-'+p(x.getMonth()+1)+'-'+p(x.getDate())};
+  if(!(hb.days||{})[key(d)])d.setDate(d.getDate()-1);while((hb.days||{})[key(d)]){k++;d.setDate(d.getDate()-1)}return k}
+function habSave(){META.habits=habs().map(h=>{const ks=Object.keys(h.days||{}).sort().slice(-400);const days={};ks.forEach(k=>days[k]=1);return {id:h.id,name:h.name,days}});metaSave()}
+let habEdit=false;
+function habView(){const w=document.createElement('section');w.className='habs';w.setAttribute('aria-label','Hábitos');const td=today(),L=habs();
+  const add=()=>askText('📈 Novo hábito','O que você quer fazer todo dia? Ex.: Ligar para 5 proprietários.','','Criar',v=>{if(!v)return;META.habits=[...habs(),{id:uid(),name:v.slice(0,60),days:{}}];habSave();render()});
+  if(!L.length){const b=document.createElement('button');b.className='habnew';b.textContent='📈 + Criar hábito';b.onclick=add;w.append(b);return w}
+  const hd=document.createElement('div');hd.className='habh';hd.textContent='📈 Hábitos de hoje';w.append(hd);
+  const row=document.createElement('div');row.className='habrow';
+  L.forEach(hb=>{const on=!!(hb.days||{})[td],st=habStreak(hb);const b=document.createElement('button');b.className='hab'+(on?' on':'')+(habEdit?' ed':'');b.setAttribute('aria-pressed',on);
+    b.innerHTML='<span class="hk">'+(habEdit?'✎':on?'✓':'○')+'</span><span class="hn"></span>'+(st>1?'<span class="hs">🔥'+st+'</span>':'');b.querySelector('.hn').textContent=hb.name;
+    b.onclick=()=>{const cur_=()=>habs().find(x=>x.id===hb.id); /* o META pode ter sido trocado pela nuvem: busca pelo id */
+      if(habEdit){askText('✎ Mudar hábito','Deixe vazio para apagar este hábito.',hb.name,'Salvar',v=>{const h=cur_();if(!h)return;if(v){h.name=v.slice(0,60);habSave();render()}else askDel('Apagar o hábito “'+h.name+'”?',()=>{META.habits=habs().filter(x=>x.id!==hb.id);habSave();render()})});return}
+      const h=cur_();if(!h)return;h.days=h.days||{};const on=!!h.days[td];if(on)delete h.days[td];else h.days[td]=1;hb=h;habSave();render();if(!on){const n=habStreak(h);toast(n>1?'🔥 '+n+' dias seguidos!':'✓ Feito!',true)}};row.append(b)});
+  const pl=document.createElement('button');pl.className='hab hplus';pl.textContent='+';pl.title='Novo hábito';pl.setAttribute('aria-label','Novo hábito');pl.onclick=add;
+  const ed=document.createElement('button');ed.className='hab hplus'+(habEdit?' on':'');ed.textContent=habEdit?'Pronto':'✎';ed.title='Mudar ou apagar hábitos';ed.setAttribute('aria-label',ed.title);ed.onclick=()=>{habEdit=!habEdit;render()};
+  row.append(pl,ed);w.append(row);return w}
 function palBtn(){const k=bgKey(),pb=document.createElement('button');pb.className='newday daypal';const lb='Cor e papel de parede de '+viewName(k);pb.setAttribute('aria-label',lb);pb.title=lb;pb.innerHTML=PAL;pb.onclick=e=>{e.stopPropagation();dayThemeDlg(k)};return pb}
 function paintDay(){const w=document.querySelector('.boardwrap');if(!w)return;const k=bgKey(),o=dayBgObj(k);let css='';
   if(k){if(o.bg)css=noteBg(o);else if(typeof o.color==='number')css=COLORS[o.color%COLORS.length]}
@@ -1695,7 +1723,7 @@ function dayView(){
   const gr=hr>=5&&hr<12?['Bom dia','☀️']:hr>=12&&hr<18?['Boa tarde','🌤️']:['Boa noite','🌙'];
   h.innerHTML='<div class="dnum"></div><div class="dtx"><span class="dwd"></span><span class="dmo"></span><span class="dgr"></span></div>';
   h.querySelector('.dnum').textContent=now.getDate();h.querySelector('.dwd').textContent=wd;h.querySelector('.dmo').textContent=mo.charAt(0).toUpperCase()+mo.slice(1);h.querySelector('.dgr').textContent=gr[1]+' '+gr[0];
-  h.setAttribute('aria-label',now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));const top=document.createElement('div');top.className='dtop';top.append(h,focoView());w.append(top);if(asSample)w.append(asView());
+  h.setAttribute('aria-label',now.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));const top=document.createElement('div');top.className='dtop';top.append(h,focoView());w.append(top);w.append(habView());if(asSample)w.append(asView());
   const L=myDay();
   const DN=dayNotes().sort((a,b)=>(b.n.dayAt||b.n.created||0)-(a.n.dayAt||a.n.created||0)); /* o último lançado fica em primeiro */
   const nrow=({n,t})=>{const row=document.createElement('div');row.className='irow nrow'+(n.done?' done':'');
@@ -2314,7 +2342,7 @@ function share(n){
 
 /* ---------- cópia de segurança ---------- */
 function stamp(){const d=new Date(),p=x=>String(x).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
-function backupText(){return JSON.stringify({app:'mural-postits',versao:1,criado:new Date().toISOString(),tabs:S.tabs,notes:S.notes,maps:S.maps||[],config:{...(META.lock?{lock:META.lock}:{}),...(META.bgs?{bgs:META.bgs}:{}),...(META.daybg?{daybg:META.daybg}:{})}},null,1)}
+function backupText(){return JSON.stringify({app:'mural-postits',versao:1,criado:new Date().toISOString(),tabs:S.tabs,notes:S.notes,maps:S.maps||[],config:{...(META.lock?{lock:META.lock}:{}),...(META.bgs?{bgs:META.bgs}:{}),...(META.daybg?{daybg:META.daybg}:{}),...(META.habits?{habits:META.habits}:{})}},null,1)}
 function backup(){
   const d=document.createElement('div');d.className='dlg';
   const last=META.at||localStorage_get('postits-lastbackup');
@@ -2333,7 +2361,7 @@ function backup(){
     const clean=x=>typeof x==='object'&&x&&typeof x.id==='string';
     o.tabs.filter(clean).forEach(t=>{const i=S.tabs.findIndex(x=>x.id===t.id);const v={id:t.id,name:String(t.name||'Aba'),color:+t.color||0,order:+t.order||Date.now()};i<0?S.tabs.push(v):S.tabs[i]=v;put('tabs',v,0)});
     o.notes.filter(clean).forEach(n=>{const i=S.notes.findIndex(x=>x.id===n.id);const v={...n,title:String(n.title||''),text:String(n.text||''),items:Array.isArray(n.items)?n.items.map(it=>({t:String(it.t||''),done:!!it.done,...(it.star?{star:true}:{}),...(typeof it.day==='string'?{day:it.day.slice(0,10)}:{})})):[],date:String(n.date||'')};i<0?S.notes.push(v):S.notes[i]=v;put('notes',v,0)});
-    if(o.config&&typeof o.config==='object'){const c=o.config;let ch=false;if(!META.lock&&c.lock&&typeof c.lock.s==='string'&&typeof c.lock.h==='string'){META.lock={s:c.lock.s,h:c.lock.h};ch=true}if(c.bgs&&typeof c.bgs==='object'){META.bgs=Object.assign({},c.bgs,META.bgs||{});ch=true}if(!META.daybg&&c.daybg){META.daybg=c.daybg;ch=true}if(ch){metaSave();paintDay()}}
+    if(o.config&&typeof o.config==='object'){const c=o.config;let ch=false;if(!META.lock&&c.lock&&typeof c.lock.s==='string'&&typeof c.lock.h==='string'){META.lock={s:c.lock.s,h:c.lock.h};ch=true}if(c.bgs&&typeof c.bgs==='object'){META.bgs=Object.assign({},c.bgs,META.bgs||{});ch=true}if(!META.daybg&&c.daybg){META.daybg=c.daybg;ch=true}if(!Array.isArray(META.habits)&&Array.isArray(c.habits)){META.habits=c.habits.filter(h=>h&&typeof h.name==='string').map(h=>({id:String(h.id||uid()),name:h.name,days:h.days&&typeof h.days==='object'?h.days:{}}));ch=true}if(ch){metaSave();paintDay()}}
     if(Array.isArray(o.maps)){S.maps=S.maps||[];o.maps.filter(x=>clean(x)&&Array.isArray(x.nodes)).forEach(mp=>{const i=S.maps.findIndex(x=>x.id===mp.id);const v={id:mp.id,title:String(mp.title||''),created:+mp.created||Date.now(),...(+mp.trash>0?{trash:+mp.trash}:{}),nodes:mp.nodes.filter(clean).map(n=>({id:n.id,parent:typeof n.parent==='string'?n.parent:null,x:+n.x||0,y:+n.y||0,t:String(n.t||''),c:+n.c||0,...(typeof n.img==='string'?{img:n.img}:{}),...(typeof n.e==='string'?{e:n.e.slice(0,64)}:{}),...(typeof n.d==='string'?{d:n.d}:{}),...(+n.f>0?{f:+n.f}:{}),...(n.it?{it:true}:{}),...(n.fold?{fold:true}:{}),...(+n.tc>0?{tc:+n.tc}:{}),...(okHex(n.fh)?{fh:n.fh}:{}),...(okHex(n.bh)?{bh:n.bh}:{}),...(okHex(n.th)?{th:n.th}:{}),...(okHex(n.dh)?{dh:n.dh}:{})}))};i<0?S.maps.push(v):S.maps[i]=v;put('maps',v,0)})}
     d.remove();render();$('#status').textContent='Cópia restaurada: '+o.tabs.length+' abas e '+o.notes.length+' post-its.';
   };
