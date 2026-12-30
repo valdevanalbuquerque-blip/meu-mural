@@ -432,7 +432,7 @@ body:has(#backfab:not([hidden])) .mapv.mfull .mbar{padding-left:58px}
 .foco.ring .fdial{animation:fring 1s ease-in-out infinite}.foco.ring .fgo{animation:fring 1s ease-in-out infinite}
 @keyframes fring{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .foco,.foco .fdial,.foco .ftime{pointer-events:none}.foco button{pointer-events:auto}
-.foco{flex:none;width:128px;display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:-66px;position:relative;z-index:2;color:#f2f1f7}
+.foco{flex:none;width:128px;display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:0;position:relative;z-index:2;color:#f2f1f7}
 @media (min-width:700px){.dayv .foco{position:absolute;right:22px;top:-48px;margin-top:0}.dayv .dtop{padding-right:150px;min-height:142px;align-items:flex-start}}
 .foco .fmode{display:none;margin:0;font:800 10px Nunito,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);opacity:.65}
 .foco .fdial{width:112px;height:112px;filter:drop-shadow(0 5px 10px rgba(0,0,0,.35))}
@@ -443,6 +443,7 @@ body:has(#backfab:not([hidden])) .mapv.mfull .mbar{padding-left:58px}
 .foco .fpre.on{background:#f2f1f7;color:#1d1c26}
 .foco .fgo{background:#e8492f;border-color:#e8492f;color:#fff;min-width:40px}
 .foco.shut{display:none}
+.foco .fclose{position:absolute;top:-2px;right:-6px;min-width:26px;width:26px;height:26px;padding:0;border-radius:50%;font-size:13px;z-index:3}
 @media (min-width:700px){.dayv .dtop:has(.foco.shut){padding-right:0;min-height:0}}
 .dayfoc{width:auto;min-width:32px;gap:5px;grid-auto-flow:column}.dayfoc.run{padding:0 10px;border-radius:16px}.dayfoc b{font:800 13px Nunito,system-ui,sans-serif}
 .dayfoc.on{background:rgba(0,0,0,.18);opacity:1}.dayfoc.ring{animation:fring 1s ease-in-out infinite;background:#e8492f;color:#fff;border-color:#e8492f}
@@ -2216,6 +2217,8 @@ function focoView(){
   w.querySelectorAll('.fpre').forEach(b=>b.onclick=()=>focSet(+b.dataset.m*60,'foco'));
   w.querySelector('.fgo').onclick=()=>{if(ringNext){ringStop();focDraw();$('#status').textContent='Aviso desligado.';return}FOC.endAt?focPause():focStart()};
   w.querySelector('.fbrk').onclick=()=>{focSet(300,'pausa');focStart()};
+  const fx=document.createElement('button');fx.className='fclose';fx.textContent='✕';fx.title='Esconder o relógio';fx.setAttribute('aria-label','Esconder o relógio');
+  fx.onclick=e=>{e.stopPropagation();focOpen=false;localStorage_set('postits-foco-open','0');w.classList.add('shut');focDraw()};w.append(fx);
   w.querySelector('.frst').onclick=()=>{ringStop();FOC.endAt=null;FOC.left=FOC.total;focSave();focDraw()};
   setTimeout(focDraw,0);return w;
 }
