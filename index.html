@@ -443,6 +443,7 @@ body:has(#backfab:not([hidden])) .mapv.mfull .mbar{padding-left:58px}
 .foco .fpre.on{background:#f2f1f7;color:#1d1c26}
 .foco .fgo{background:#e8492f;border-color:#e8492f;color:#fff;min-width:40px}
 .foco.shut{display:none}
+.dfoot{border-top:1px solid #26262b;padding:14px 0 8px;text-align:center}.dfoot button{border:1px solid #3a3a42;background:transparent;color:#d8d6dc;border-radius:999px;padding:8px 16px;font:800 14.5px Nunito,sans-serif;cursor:pointer}
 .dlockp{text-align:center;padding:34px 20px}.dlockp h2{margin:0 0 8px;font:800 22px Nunito,sans-serif;color:#fff}.dlockp p{color:#a3a1a8;margin:0 0 18px}
 .dpanel{grid-column:1/-1;width:100%;max-width:760px;justify-self:center;background:#131316;color:#f1efe9;border:1px solid #26262b;border-radius:18px;padding:22px 26px 10px;box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
 .dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
@@ -918,17 +919,17 @@ const lockOpen=()=>Date.now()<LOCK.until;
 const lk=n=>lockOn(n)&&!lockOpen();
 const lockTouch=()=>{if(lockOpen())LOCK.until=Date.now()+LOCK_MS};
 async function pwHash(salt,pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function pwDlg(setNew,done,ttl){
-  if(!setNew&&metaOk&&!META.lock)setNew=true;
+function pwDlg(setNew,done,ttl,chg){
+  if(!setNew&&metaOk&&!META.lock)setNew=true;if(!setNew)chg=false;
   const d=document.createElement('div');d.className='dlg';
   d.innerHTML='<div class="pwd"><h2></h2><p class="ph"></p><input type="password" class="p1" autocomplete="off"><input type="password" class="p2" autocomplete="off"><p class="msg" role="status"></p><div class="row"><button class="btn ghost">Cancelar</button><button class="btn">OK</button></div></div>';
   const h=d.querySelector('h2'),ph=d.querySelector('.ph'),p1=d.querySelector('.p1'),p2=d.querySelector('.p2'),msg=d.querySelector('.msg'),[no,ok]=d.querySelectorAll('.row button');
-  if(setNew){h.textContent='🔒 Criar senha';ph.textContent=[...S.notes].some(x=>x.lock)?'Este aparelho ainda não tem a sua senha. Crie a senha agora (pode ser a mesma de antes). Ela vai valer para todas as notas protegidas.':'Essa senha vai proteger todas as notas que você trancar. Guarde bem: sem ela, a nota não abre.';p1.placeholder='Nova senha';p2.placeholder='Repita a senha'}
+  if(setNew){h.textContent='🔒 Criar senha';ph.textContent=[...S.notes].some(x=>x.lock)?'Este aparelho ainda não tem a sua senha. Crie a senha agora (pode ser a mesma de antes). Ela vai valer para todas as notas protegidas.':'Essa senha vai proteger todas as notas que você trancar. Guarde bem: sem ela, a nota não abre.';p1.placeholder='Nova senha';p2.placeholder='Repita a senha';if(chg){h.textContent='🔑 Nova senha';ph.textContent='Digite a nova senha duas vezes. Ela vai valer para o Diário e para todas as notas protegidas.'}}
   else{h.textContent=ttl||'🔒 Nota protegida';ph.textContent='Digite a senha para abrir.';p1.placeholder='Senha';p2.remove()}
   no.onclick=()=>d.remove();
   const go=async()=>{const a=p1.value;
     if(setNew){if(a.length<4){msg.textContent='Use pelo menos 4 letras ou números.';return}if(a!==p2.value){msg.textContent='As duas senhas não são iguais.';return}
-      const salt=uid();META.lock={s:salt,h:await pwHash(salt,a)};metaSave();d.remove();LOCK.until=Date.now()+LOCK_MS;done();return}
+      const salt=uid();META.lock={s:salt,h:await pwHash(salt,a)};metaSave();d.remove();LOCK.until=Date.now()+LOCK_MS;done();if(chg)toast('Senha trocada ✓',1);return}
     const L=META.lock;if(!L){msg.textContent='Ainda carregando… tente de novo em alguns segundos.';return}
     if(await pwHash(L.s,a)===L.h){d.remove();LOCK.until=Date.now()+LOCK_MS;done()}else{msg.textContent='Senha errada. Tente de novo.';p1.value='';p1.focus()}};
   ok.onclick=go;d.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(setNew&&e.target===p1)p2.focus();else go()}});
@@ -1238,6 +1239,7 @@ function diaryLocked(b){const pn=document.createElement('section');pn.className=
   const bt=document.createElement('button');bt.type='button';bt.className='dnew';bt.textContent='Digitar a senha';bt.onclick=e=>{e.stopPropagation();diaUnlock()};
   pn.append(h,p,bt);b.append(pn);if(!document.querySelector('.dlg'))setTimeout(()=>{if(cur===DIARY&&!DL.open&&!document.querySelector('.dlg'))diaUnlock()},0)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&DL.open){DL.open=false;const n=edId&&S.notes.find(x=>x.id===edId);if(n&&n.tab===DIARY){edStack=[];closeEditor()}if(cur===DIARY)render()}});
+function pwChange(){if(!META.lock){pwDlg(true,()=>{});return}pwDlg(false,()=>pwDlg(true,()=>{},'',true),'🔑 Trocar senha — digite a senha atual')}
 function diaryView(b){
   const pn=document.createElement('section');pn.className='dpanel';
   const hd=document.createElement('div');hd.className='dhead';
@@ -1265,6 +1267,7 @@ function diaryView(b){
     pn.append(it);
     requestAnimationFrame(()=>{if(tx.scrollHeight>tx.clientHeight+4){const vm=document.createElement('button');vm.type='button';vm.className='dmais';vm.textContent='Ver mais';
       vm.onclick=e=>{e.stopPropagation();const o=tx.classList.toggle('open');vm.textContent=o?'Ver menos':'Ver mais'};tx.after(vm)}})});
+  const ft=document.createElement('div');ft.className='dfoot';const cb=document.createElement('button');cb.type='button';cb.textContent='🔑 Trocar senha';cb.onclick=e=>{e.stopPropagation();pwChange()};ft.append(cb);pn.append(ft);
   b.append(pn)}
 function diaImport(arr){let k=0;
   arr.forEach((e,i)=>{if(!e||typeof e.id!=='string')return;const id='dia-'+e.id.replace(/[^A-Za-z0-9_-]/g,'');
