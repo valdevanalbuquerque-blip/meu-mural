@@ -443,6 +443,7 @@ body:has(#backfab:not([hidden])) .mapv.mfull .mbar{padding-left:58px}
 .foco .fpre.on{background:#f2f1f7;color:#1d1c26}
 .foco .fgo{background:#e8492f;border-color:#e8492f;color:#fff;min-width:40px}
 .foco.shut{display:none}
+.dlockp{text-align:center;padding:34px 20px}.dlockp h2{margin:0 0 8px;font:800 22px Nunito,sans-serif;color:#fff}.dlockp p{color:#a3a1a8;margin:0 0 18px}
 .dpanel{grid-column:1/-1;width:100%;max-width:760px;justify-self:center;background:#131316;color:#f1efe9;border:1px solid #26262b;border-radius:18px;padding:22px 26px 10px;box-shadow:0 14px 30px -18px rgba(0,0,0,.7)}
 .dhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:8px}
 .dhead h2{margin:0;font:800 24px Nunito,sans-serif;color:#fff}
@@ -917,13 +918,13 @@ const lockOpen=()=>Date.now()<LOCK.until;
 const lk=n=>lockOn(n)&&!lockOpen();
 const lockTouch=()=>{if(lockOpen())LOCK.until=Date.now()+LOCK_MS};
 async function pwHash(salt,pw){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+'|'+pw));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-function pwDlg(setNew,done){
+function pwDlg(setNew,done,ttl){
   if(!setNew&&metaOk&&!META.lock)setNew=true;
   const d=document.createElement('div');d.className='dlg';
   d.innerHTML='<div class="pwd"><h2></h2><p class="ph"></p><input type="password" class="p1" autocomplete="off"><input type="password" class="p2" autocomplete="off"><p class="msg" role="status"></p><div class="row"><button class="btn ghost">Cancelar</button><button class="btn">OK</button></div></div>';
   const h=d.querySelector('h2'),ph=d.querySelector('.ph'),p1=d.querySelector('.p1'),p2=d.querySelector('.p2'),msg=d.querySelector('.msg'),[no,ok]=d.querySelectorAll('.row button');
   if(setNew){h.textContent='🔒 Criar senha';ph.textContent=[...S.notes].some(x=>x.lock)?'Este aparelho ainda não tem a sua senha. Crie a senha agora (pode ser a mesma de antes). Ela vai valer para todas as notas protegidas.':'Essa senha vai proteger todas as notas que você trancar. Guarde bem: sem ela, a nota não abre.';p1.placeholder='Nova senha';p2.placeholder='Repita a senha'}
-  else{h.textContent='🔒 Nota protegida';ph.textContent='Digite a senha para abrir.';p1.placeholder='Senha';p2.remove()}
+  else{h.textContent=ttl||'🔒 Nota protegida';ph.textContent='Digite a senha para abrir.';p1.placeholder='Senha';p2.remove()}
   no.onclick=()=>d.remove();
   const go=async()=>{const a=p1.value;
     if(setNew){if(a.length<4){msg.textContent='Use pelo menos 4 letras ou números.';return}if(a!==p2.value){msg.textContent='As duas senhas não são iguais.';return}
@@ -950,7 +951,7 @@ const inDay=d=>typeof d==='string'&&d!==''&&d<=today();
 const myDay=()=>allItems().filter(x=>inDay(x.it.day));
 const dayNotes=()=>tabsSorted().flatMap(t=>allOf(t.id).filter(n=>inDay(n.day)).map(n=>({n,t})));
 const ALL='__todas',allNotes=()=>{const ord=Object.fromEntries(tabsSorted().map((t,i)=>[t.id,i]));return S.notes.filter(n=>!n.trash&&!n.parent&&!n.done&&n.tab in ord).sort((a,b)=>ord[a.tab]-ord[b.tab]||byPin(a,b))};
-const DIARY='__diario',HUM=['😄','🙂','😐','😔','😢','😡'];
+const DL={open:false};const DIARY='__diario',HUM=['😄','🙂','😐','😔','😢','😡'];
 const FOCO='__foco',DONE='__concluidas',IMP='__importantes',starred=()=>{const o=[];tabsSorted().forEach(t=>allOf(t.id).filter(n=>n.kind==='list').sort(byPin).forEach(n=>n.items.forEach((it,i)=>{if(it.star)o.push({n,it,t})})));return o};
 const TR='__lixeira',trashed=()=>S.notes.filter(n=>n.trash&&!(n.parent&&(parentOf(n)||{}).trash)).sort((a,b)=>b.trash-a.trash);
 function slot(i){const w=$('#board').clientWidth||900,per=Math.max(1,Math.floor((w-16)/212));return{x:16+(i%per)*212,y:22+Math.floor(i/per)*212}}
@@ -1231,6 +1232,12 @@ const okFoto=f=>typeof f==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,/.
 const diaNotes=()=>S.notes.filter(n=>n.tab===DIARY&&!n.trash).sort((a,b)=>(b.created||0)-(a.created||0));
 function diaNew(){const n={id:uid(),tab:DIARY,kind:'text',title:'',text:'',items:[],color:Math.floor(Math.random()*NCOL),rot:0,created:Date.now(),date:'',x:0,y:0,fotos:[]};S.notes.push(n);put('notes',n,0);render();openEditor(n,true)}
 const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg>',BIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
+function diaUnlock(){pwDlg(false,()=>{DL.open=true;render()},'🔒 Diário')}
+function diaryLocked(b){const pn=document.createElement('section');pn.className='dpanel dlockp';
+  const h=document.createElement('h2');h.textContent='🔒 Diário protegido';const p=document.createElement('p');p.textContent='Digite a sua senha para abrir. É a mesma das notas protegidas.';
+  const bt=document.createElement('button');bt.type='button';bt.className='dnew';bt.textContent='Digitar a senha';bt.onclick=e=>{e.stopPropagation();diaUnlock()};
+  pn.append(h,p,bt);b.append(pn);if(!document.querySelector('.dlg'))setTimeout(()=>{if(cur===DIARY&&!DL.open&&!document.querySelector('.dlg'))diaUnlock()},0)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&DL.open){DL.open=false;const n=edId&&S.notes.find(x=>x.id===edId);if(n&&n.tab===DIARY){edStack=[];closeEditor()}if(cur===DIARY)render()}});
 function diaryView(b){
   const pn=document.createElement('section');pn.className='dpanel';
   const hd=document.createElement('div');hd.className='dhead';
@@ -1732,19 +1739,19 @@ function edSync(keepId,focusNew){
     if(focusIt){const f=document.querySelectorAll('#editor .items .it')[focusIt.i];if(f){f.focus();const p=focusIt.pos<0?f.value.length:focusIt.pos;try{f.setSelectionRange(p,p)}catch(_){}}focusIt=null}}
 }
 function render(keepId,newId,focusNew){
-  if(!ready)return;diaMigrate();
+  if(!ready)return;diaMigrate();if(cur!==DIARY&&!(edId&&(S.notes.find(x=>x.id===edId)||{}).tab===DIARY))DL.open=false;
   trackView();
   renderTabs();renderBar();edSync(keepId,focusNew);paintDay();
   const inTr=cur===TR&&!query,inImp=cur===IMP&&!query,inDay=cur===DAY&&!query,b=$('#board'),flow=narrow.matches||!!query||inTr||inImp||inDay||cur===DONE||cur===FOCO||cur===MAPS||cur===DIARY||cur===ALL;if(cur===MAPS&&!query&&mapBusy())return;b.className='board'+(flow?' flow':'');
   const dayFoc=!!(document.activeElement&&document.activeElement.classList.contains('dayadd'));
   b.replaceChildren();
   if(!S.tabs.length){b.append(emptyStart());return grow()}
-  let list=inTr?trashed():query?S.notes.filter(n=>!n.trash&&(lk(n)?n.title:(n.title+' '+n.text+' '+n.items.map(i=>i.t).join(' '))).toLowerCase().includes(query)):cur===ALL?allNotes():notesOf(cur);
+  let list=inTr?trashed():query?S.notes.filter(n=>!n.trash&&(DL.open||n.tab!==DIARY)&&(lk(n)?n.title:(n.title+' '+n.text+' '+n.items.map(i=>i.t).join(' '))).toLowerCase().includes(query)):cur===ALL?allNotes():notesOf(cur);
   if(flow&&cur!==ALL)list=[...list].sort(query?byDate:byPin);
   if(inImp){b.append(impView());return grow()}
   if(cur===DONE&&!query){b.append(doneView());return grow()}
   if(cur===MAPS&&!query){b.append(mapsView());grow();return mapAfter()}
-  if(cur===DIARY&&!query){diaryView(b);return grow()}
+  if(cur===DIARY&&!query){if(DL.open)diaryView(b);else diaryLocked(b);return grow()}
   if(inDay){b.append(dayView());if(dayFoc||dayRefocus){dayRefocus=false;const f=$('.dayadd');if(f){f.focus({preventScroll:true});try{f.setSelectionRange(f.value.length,f.value.length)}catch(_){}}}return grow()}
   if(inTr){
     const MT=mapsTr();if(MT.length){const g=document.createElement('div');g.className='mlist mtrash';MT.forEach(x=>g.append(mapTrashCard(x)));b.append(g)}
