@@ -886,7 +886,7 @@ function renderBar(){
   mbt.onclick=e=>{e.stopPropagation();document.body.classList.add('drawer');const s=$('.tab[aria-selected=true]')||$('.tab');s&&s.focus()};bar.append(mbt);
   const l=document.createElement('span');l.className='lbl';
   if(query)l.textContent='Resultados para “'+query+'”';else tabLabel(l,t);bar.append(l,Object.assign(document.createElement('span'),{className:'sp'}));
-  if(!query&&(t||cur===ALL||cur===IMP||cur===DAY||cur===DONE||cur===TR||cur===MAPS||cur===DIARY||cur===AGENDA)){const pb=palBtn();l.after(pb);let la=pb;if(cur===DAY){const fb=focBtn();la.after(fb);la=fb}la.after(ideaBtn())}
+  if(!query&&(t||cur===ALL||cur===IMP||cur===DAY||cur===DONE||cur===TR||cur===MAPS||cur===DIARY||cur===AGENDA)){const pb=palBtn();l.after(pb);let la=pb;if(cur===DAY){const fb=focBtn();la.after(fb);la=fb}const ib=ideaBtn();la.after(ib);ib.after(agBtn())}
   if(cur===MAPS&&!query){l.textContent='Mapas mentais';return}
   if(cur===DIARY&&!query){l.textContent='Diário';return}
   if(cur===AGENDA&&!query){l.textContent='Agenda';return}
@@ -1875,6 +1875,9 @@ const IDEA='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="
 function ideaBtn(){const b=document.createElement('button');b.className='newday daypal dayidea';b.setAttribute('aria-label','Abrir o Diário');b.title='Diário';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/></svg>';
   if(cur===DIARY&&!query)b.setAttribute('aria-pressed','true');
   b.onclick=e=>{e.stopPropagation();document.body.classList.remove('drawer');cur=DIARY;query='';$('#q').value='';render()};return b}
+function agBtn(){const b=document.createElement('button');b.className='newday daypal dayidea dayag';b.setAttribute('aria-label','Abrir a Agenda');b.title='Agenda';b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h3M8 17h5"/></svg>';
+  if(cur===AGENDA&&!query)b.setAttribute('aria-pressed','true');
+  b.onclick=e=>{e.stopPropagation();document.body.classList.remove('drawer');cur=AGENDA;agDays=45;query='';$('#q').value='';render()};return b}
 function palBtn(){const k=bgKey(),pb=document.createElement('button');pb.className='newday daypal';const lb='Cor e papel de parede de '+viewName(k);pb.setAttribute('aria-label',lb);pb.title=lb;pb.innerHTML=PAL;pb.onclick=e=>{e.stopPropagation();dayThemeDlg(k)};return pb}
 function paintDay(){const w=document.querySelector('.boardwrap');if(!w)return;const k=bgKey(),o=dayBgObj(k);let css='';
   if(k){if(o.bg)css=noteBg(o);else if(typeof o.color==='number')css=COLORS[o.color%COLORS.length]}
